@@ -1,0 +1,461 @@
+name: Build e-Ezan APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate e-Ezan v1.0.0 source
+        if: hashFiles('app/build.gradle.kts') == ''
+        run: |
+          mkdir -p app/src/main/java/com/yellowotto/eezan \
+            app/src/main/res/drawable \
+            app/src/main/res/mipmap-anydpi-v26 \
+            app/src/main/res/layout
+
+          cat << 'EOF' > [invalid URL]
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          [invalid URL]=official
+          EOF
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set([invalid URL]_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          [invalid URL] = "e-Ezan"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("[invalid URL]application") version "8.7.2" apply false
+              id("[invalid URL]") version "2.0.21" apply false
+          }
+          EOF
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("[invalid URL]")
+          }
+          android {
+              namespace = "com.yellowotto.eezan"
+              compileSdk = 35
+              defaultConfig {
+                  applicationId = "com.yellowotto.eezan"
+                  minSdk = 26
+                  targetSdk = 35
+                  versionCode = 1
+                  versionName = "1.0.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.15.0")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("[invalid URL]material:material:1.12.0")
+              implementation("[invalid URL]:work-runtime-ktx:2.10.0")
+              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="[invalid URL]_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="e-Ezan"
+                  android:supportsRtl="true"
+                  android:theme="@style/Theme.Material3.DayNight.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <receiver android:name=".PrayerBootReceiver" android:exported="false">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="com.yellowotto.eezan.REFRESH_CARD" />
+                      </intent-filter>
+                  </receiver>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_background.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#1B5E20" android:pathData="M0,0h108v108h-108z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher_foreground.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#FFFFFF" android:pathData="M34,26h40v12H48v10h22v12H48v10h26v12H34z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_stat_e.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFFFF" android:pathData="M6,4h12v3H9.5v3.5H16v3H9.5V17H18v3H6z" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/notification_prayer_card.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent" android:layout_height="wrap_content"
+              android:orientation="vertical" android:padding="10dp">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:gravity="center_vertical" android:orientation="horizontal">
+                  <TextView android:id="@+id/tvNotifCity" android:layout_width="0dp" android:layout_height="wrap_content"
+                      android:layout_weight="1" android:text="Karabük Merkez" android:textColor="#1B5E20"
+                      android:textSize="13sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/tvNotifNext" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="Sıradaki Vakit" android:textSize="13sp" android:textStyle="bold" />
+              </LinearLayout>
+              <Chronometer android:id="@+id/chCountdown" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp" android:countDown="true" android:textColor="#2E7D32"
+                  android:textSize="22sp" android:textStyle="bold" />
+              <TextView android:id="@+id/tvNotifRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp" android:textSize="11sp" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent" android:layout_height="match_parent">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                  android:orientation="vertical" android:padding="20dp">
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:text="e-Ezan v1.0.0" android:textColor="#1B5E20" android:textSize="28sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/tvLocation" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:layout_marginTop="4dp" android:text="Karabük Merkez (Diyanet)" android:textSize="14sp" />
+                  <TextView android:id="@+id/tvLiveCountdown" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="16dp" android:background="#E8F5E9" android:padding="16dp"
+                      android:text="Vakitler yükleniyor..." android:textColor="#1B5E20" android:textSize="18sp" android:textStyle="bold" />
+                  <TextView android:id="@+id/tvDailyTimes" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp" android:lineSpacingExtra="6dp" android:textSize="15sp" />
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:layout_marginTop="20dp" android:text="Diyanet İlçe ID (Varsayılan Karabük Merkez: 9581)" android:textStyle="bold" />
+                  <EditText android:id="@+id/etDistrictId" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:hint="9581" android:inputType="number" />
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp" android:text="Konum Etiketi" android:textStyle="bold" />
+                  <EditText android:id="@+id/etLocationLabel" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:hint="Karabük Merkez" android:inputType="text" />
+                  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                      android:layout_marginTop="12dp" android:text="Güncelleme Sıklığı" android:textStyle="bold" />
+                  <Spinner android:id="@+id/spInterval" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+                  <Button android:id="@+id/btnSave" android:layout_width="match_parent" android:layout_height="wrap_content"
+                      android:layout_marginTop="20dp" android:backgroundTint="#1B5E20" android:text="Kaydet ve Bildirim Kartını Güncelle" />
+              </LinearLayout>
+          </ScrollView>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/yellowotto/eezan/PrayerCore.kt
+          package com.yellowotto.eezan
+
+          import [invalid URL]*
+          import android.content.*
+          import android.os.*
+          import android.widget.RemoteViews
+          import androidx.core.app.NotificationCompat
+          import [invalid URL]*
+          import kotlinx.coroutines.*
+          import org.json.JSONArray
+          import [invalid URL]*
+          import java.text.SimpleDateFormat
+          import java.util.*
+          import java.util.concurrent.TimeUnit
+
+          data class DayTimes(
+              val date: String, val hijri: String,
+              val imsak: String, val gunes: String, val ogle: String,
+              val ikindi: String, val aksam: String, val yatsi: String
+          )
+
+          data class UpcomingPrayer(val name: String, val time: String, val triggerMs: Long)
+
+          object PrayerStore {
+              const val DEFAULT_ID = "9581"
+              const val DEFAULT_LABEL = "Karabük Merkez"
+              const val DEFAULT_INTERVAL = 30L
+              private fun sp(ctx: Context) = ctx.getSharedPreferences("eezan_settings", Context.MODE_PRIVATE)
+              fun districtId(ctx: Context) = sp(ctx).getString("district_id", DEFAULT_ID) ?: DEFAULT_ID
+              fun setDistrictId(ctx: Context, v: String) = sp(ctx).edit().putString("district_id", v.trim().ifEmpty { DEFAULT_ID }).apply()
+              fun locationLabel(ctx: Context) = sp(ctx).getString("label", DEFAULT_LABEL) ?: DEFAULT_LABEL
+              fun setLocationLabel(ctx: Context, v: String) = sp(ctx).edit().putString("label", v.trim().ifEmpty { DEFAULT_LABEL }).apply()
+              fun intervalMinutes(ctx: Context) = sp(ctx).getLong("interval", DEFAULT_INTERVAL)
+              fun setIntervalMinutes(ctx: Context, m: Long) = sp(ctx).edit().putLong("interval", m.coerceAtLeast(15L)).apply()
+              fun cachedJson(ctx: Context) = sp(ctx).getString("cache", null)
+              fun saveJson(ctx: Context, raw: String) = sp(ctx).edit().putString("cache", raw).apply()
+          }
+
+          object PrayerApi {
+              private const val ENDPOINT = "https://ezanvakti.emushaf.net/vakitler/"
+              fun loadDays(ctx: Context, forceNetwork: Boolean): List<DayTimes> {
+                  val id = PrayerStore.districtId(ctx)
+                  var raw = if (!forceNetwork) PrayerStore.cachedJson(ctx) else null
+                  if (raw.isNullOrBlank() || forceNetwork) {
+                      try {
+                          val conn = (URL("$ENDPOINT$id").openConnection() as HttpURLConnection).apply {
+                              connectTimeout = 10_000; readTimeout = 10_000
+                          }
+                          if (conn.responseCode == 200) {
+                              val body = conn.inputStream.bufferedReader().use { it.readText() }
+                              raw = body; PrayerStore.saveJson(ctx, body)
+                          }
+                          conn.disconnect()
+                      } catch (_: Exception) { raw = PrayerStore.cachedJson(ctx) }
+                  }
+                  if (raw.isNullOrBlank()) return emptyList()
+                  val arr = JSONArray(raw)
+                  return List(arr.length()) { i ->
+                      val o = arr.getJSONObject(i)
+                      DayTimes(
+                          o.optString("MiladiTarihKisaIso8601"), o.optString("HicriTarihUzun"),
+                          o.optString("Imsak"), o.optString("Gunes"), o.optString("Ogle"),
+                          o.optString("Ikindi"), o.optString("Aksam"), o.optString("Yatsi")
+                      )
+                  }
+              }
+              fun today(days: List<DayTimes>): DayTimes? {
+                  val key = SimpleDateFormat("dd.MM.yyyy", [invalid URL]).format(Calendar.getInstance().time)
+                  return days.firstOrNull { [invalid URL] == key } ?: days.firstOrNull()
+              }
+              fun next(days: List<DayTimes>): UpcomingPrayer? {
+                  val now = System.currentTimeMillis()
+                  val fmt = SimpleDateFormat("dd.MM.yyyy HH:mm", [invalid URL])
+                  for (d in days.take(2)) {
+                      val slots = listOf("İmsak" to d.imsak, "Güneş" to d.gunes, "Öğle" to d.ogle,
+                          "İkindi" to d.ikindi, "Akşam" to d.aksam, "Yatsı" to d.yatsi)
+                      for ((name, t) in slots) {
+                          val ms = fmt.parse("${[invalid URL]} $t")?.time ?: continue
+                          if (ms > now) return UpcomingPrayer(name, t, ms)
+                      }
+                  }
+                  return null
+              }
+          }
+
+          object PrayerCardNotifier {
+              private const val CHANNEL = "eezan_card_channel"
+              fun render(ctx: Context, day: DayTimes, next: UpcomingPrayer) {
+                  val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  nm.createNotificationChannel(
+                      NotificationChannel(CHANNEL, "e-Ezan Canlı Kart", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) }
+                  )
+                  val remain = (next.triggerMs - System.currentTimeMillis()).coerceAtLeast(0L)
+                  val rv = RemoteViews(ctx.packageName, R.layout.notification_prayer_card).apply {
+                      setTextViewText(R.id.tvNotifCity, PrayerStore.locationLabel(ctx))
+                      setTextViewText(R.id.tvNotifNext, "${[invalid URL]} • ${next.time}")
+                      setChronometer(R.id.chCountdown, SystemClock.elapsedRealtime() + remain, null, true)
+                      setChronometerCountDown(R.id.chCountdown, true)
+                      setTextViewText([invalid URL]NotifRow, "İms:${day.imsak} Gün:${day.gunes} Öğl:${day.ogle} İkn:${day.ikindi} Akş:${day.aksam} Yat:${day.yatsi}")
+                  }
+                  val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                  val notif = NotificationCompat.Builder(ctx, CHANNEL)
+                      .setSmallIcon(R.drawable.ic_stat_e).setColor([invalid URL]Int())
+                      .setCustomContentView(rv).setCustomBigContentView(rv)
+                      .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                      .setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true).build()
+                  nm.notify(1001, notif)
+                  val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                  val pi = PendingIntent.getBroadcast(ctx, 2001, Intent(ctx, PrayerBootReceiver::class.java).setAction(PrayerBootReceiver.ACTION_REFRESH), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                  am.set(AlarmManager.RTC_WAKEUP, next.triggerMs + 2_000L, pi)
+              }
+          }
+
+          class PrayerSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+              override suspend fun doWork(): Result {
+                  val days = PrayerApi.loadDays(applicationContext, forceNetwork = true)
+                  val day = [invalid URL](days); val next = [invalid URL](days)
+                  return if (day != null && next != null) { PrayerCardNotifier.render(applicationContext, day, next); Result.success() } else Result.retry()
+              }
+              companion object {
+                  fun enqueue(ctx: Context, minutes: Long) {
+                      val req = PeriodicWorkRequestBuilder<PrayerSyncWorker>(minutes.coerceAtLeast(15L), TimeUnit.MINUTES).build()
+                      WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("eezan_periodic_sync", ExistingPeriodicWorkPolicy.UPDATE, req)
+                  }
+              }
+          }
+
+          class PrayerBootReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent?) {
+                  val pending = goAsync()
+                  CoroutineScope([invalid URL]).launch {
+                      try {
+                          PrayerSyncWorker.enqueue(context, PrayerStore.intervalMinutes(context))
+                          val days = PrayerApi.loadDays(context, false)
+                          val day = [invalid URL](days); val next = [invalid URL](days)
+                          if (day != null && next != null) PrayerCardNotifier.render(context, day, next)
+                      } finally { pending.finish() }
+                  }
+              }
+              companion object { const val ACTION_REFRESH = "com.yellowotto.eezan.REFRESH_CARD" }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/yellowotto/eezan/MainActivity.kt
+          package com.yellowotto.eezan
+
+          import android.Manifest
+          import android.content.pm.PackageManager
+          import android.os.*
+          import android.widget.*
+          import androidx.activity.result.contract.ActivityResultContracts
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.ContextCompat
+          import kotlinx.coroutines.*
+
+          class MainActivity : AppCompatActivity() {
+              private val intervals = listOf(15L, 30L, 60L, 120L, 360L)
+              private val ticker = Handler(Looper.getMainLooper())
+              private var currentNext: UpcomingPrayer? = null
+              private lateinit var tvLocation: TextView
+              private lateinit var tvLiveCountdown: TextView
+              private lateinit var tvDailyTimes: TextView
+              private lateinit var etDistrictId: EditText
+              private lateinit var etLocationLabel: EditText
+              private lateinit var spInterval: Spinner
+
+              private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { refreshData(true) }
+
+              private val tickRunnable = object : Runnable {
+                  override fun run() {
+                      currentNext?.let { nxt ->
+                          val sec = ((nxt.triggerMs - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+                          tvLiveCountdown.text = String.format("%s (%s) • Kalan: %02d:%02d:%02d", [invalid URL], nxt.time, sec / 3600, (sec % 3600) / 60, sec % 60)
+                      }
+                      [invalid URL]Delayed(this, 1000L)
+                  }
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+                  tvLocation = findViewById(R.id.tvLocation)
+                  tvLiveCountdown = findViewById(R.id.tvLiveCountdown)
+                  tvDailyTimes = findViewById(R.id.tvDailyTimes)
+                  etDistrictId = findViewById(R.id.etDistrictId)
+                  etLocationLabel = findViewById([invalid URL].etLocationLabel)
+                  spInterval = findViewById(R.id.spInterval)
+                  etDistrictId.setText(PrayerStore.districtId(this))
+                  etLocationLabel.setText(PrayerStore.locationLabel(this))
+                  spInterval.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, [invalid URL] { "$it dakika" })
+                  spInterval.setSelection(intervals.indexOf(PrayerStore.intervalMinutes(this)).coerceAtLeast(0))
+
+                  findViewById<Button>(R.id.btnSave).setOnClickListener {
+                      PrayerStore.setDistrictId(this, etDistrictId.text.toString())
+                      PrayerStore.setLocationLabel(this, etLocationLabel.text.toString())
+                      val selectedMin = intervals[spInterval.selectedItemPosition]
+                      PrayerStore.setIntervalMinutes(this, selectedMin)
+                      PrayerSyncWorker.enqueue(this, selectedMin)
+                      refreshData(true)
+                      Toast.makeText(this, "Ayarlar kaydedildi ve bildirim güncellendi", Toast.LENGTH_SHORT).show()
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                      ContextCompat.checkSelfPermission(this, [invalid URL]_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                      notifPerm.launch([invalid URL]_NOTIFICATIONS)
+                  }
+                  PrayerSyncWorker.enqueue(this, PrayerStore.intervalMinutes(this))
+                  refreshData(true)
+              }
+
+              override fun onResume() { super.onResume(); [invalid URL](tickRunnable) }
+              override fun onPause() { super.onPause(); ticker.removeCallbacks(tickRunnable) }
+
+              private fun refreshData(forceNetwork: Boolean) {
+                  tvLocation.text = "${PrayerStore.locationLabel(this)} (Diyanet ID: ${PrayerStore.districtId(this)})"
+                  CoroutineScope([invalid URL]).launch {
+                      val days = PrayerApi.loadDays(this@MainActivity, forceNetwork)
+                      val today = [invalid URL](days); val next = [invalid URL](days)
+                      withContext(Dispatchers.Main) {
+                          currentNext = next
+                          if (today != null) {
+                              tvDailyTimes.text = "Tarih: ${[invalid URL]} (${today.hijri})\nİmsak: ${today.imsak}\nGüneş: ${today.gunes}\nÖğle: ${today.ogle}\nİkindi: ${today.ikindi}\nAkşam: ${today.aksam}\nYatsı: ${today.yatsi}"
+                              if (next != null) PrayerCardNotifier.render(this@MainActivity, today, next)
+                          } else tvLiveCountdown.text = "Vakit verisi alınamadı."
+                      }
+                  }
+              }
+          }
+          EOF
+
+          git config [invalid URL] "github-actions[bot]"
+          git config [invalid URL] "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Release e-Ezan v1.0.0"
+          git push
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK Licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Prepare APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk e-Ezan-v1.0.0.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e-Ezan-v1.0.0-apk
+          path: e-Ezan-v1.0.0.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: e-Ezan v1.0.0
+          files: e-Ezan-v1.0.0.apk
+          generate_release_notes: true
