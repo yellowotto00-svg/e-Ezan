@@ -2,176 +2,50 @@ name: Build e-Ezan APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Unpack e-Ezan v1.0.0 source
+      - name: Extract e-Ezan ZIP
         run: |
-          if [ ! -d app ]; then
-            base64 -d << 'B64' | tar -xz
-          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
-          DBkyZOh/or+DWC0/AKAAAA==
-          B64
-            GIT_AUTHOR_NAME="github-actions[bot]" \
-            GIT_AUTHOR_EMAIL="actions@github" \
-            GIT_COMMITTER_NAME="github-actions[bot]" \
-            GIT_COMMITTER_EMAIL="actions@github" \
-            git add -A && git commit -m "Release e-Ezan v1.0.0" && git push
+          rm -rf build_src
+          mkdir -p build_src
+          ZIP_FILE=$(ls -t *e-Ezan*.zip 2>/dev/null | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            ZIP_FILE=$(ls -t *.zip 2>/dev/null | head -n 1)
           fi
+          echo "Using archive: $ZIP_FILE"
+          unzip -o "$ZIP_FILE" -d build_src
 
-      - uses: actions/setup-java@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Accept Android SDK Licenses
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-
-      - uses: gradle/actions/setup-gradle@v4
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
+          gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        working-directory: build_src
+        run: gradle assembleDebug --no-daemon --stacktrace
 
       - name: Prepare APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk e-Ezan-v1.0.0.apk
+        run: |
+          mkdir -p release-apk
+          cp build_src/app/build/outputs/apk/debug/app-debug.apk release-apk/e-Ezan.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload e-Ezan APK
+        uses: actions/upload-artifact@v4
         with:
-          name: e-Ezan-v1.0.0-apk
-          path: e-Ezan-v1.0.0.apk
-
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.0
-          name: e-Ezan v1.0.0
-          files: e-Ezan-v1.0.0.apk
-          generate_release_notes: true
+          name: e-Ezan-APK
+          path: release-apk/e-Ezan.apk
+          retention-days: 30
